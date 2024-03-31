@@ -25,7 +25,7 @@ It does need a bit of work still, perhaps making the hitbox that the grass sprea
 
 https://github.com/theShim/super-schizo-man/assets/116192010/2ec9be37-34be-4510-90be-4f02e009c242
 
-(Apologies for the laggy) recording, I hadn't optimised anything at the time.
+(Apologies for the laggy recording, I hadn't optimised anything at the time.)
 
 For the waypoint system, I wanted to avoid a dreary menu with every point in a list on a black background. So instead, I made it into a bunch of stars, with constellations being the world maps and at some point you will be able to zoom into them and access individual stars representing a waypoint.
 
