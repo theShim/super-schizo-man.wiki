@@ -55,7 +55,7 @@ The first function generated a random point at the maximum "Z_DISTANCE" away fro
 
 For the constellation in the centre, I concentrated the points closer to the camera and didn't apply any velocity to them. I used pretty much the same maths for projection, but needed to use rotation matrices to... rotate it. 
 
-# 19/03/24 | Orbiting stars
+# 23/03/24 | Orbiting stars
 Next I wanted stars to orbit around the line segments connecting the constellation stars. This was far easier said than done and the math was surprisingly complicated at least for me and took various iterations of ideas.
 
 1) Differentiating a 3D line.
