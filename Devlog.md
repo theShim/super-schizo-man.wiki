@@ -1,10 +1,41 @@
 # 13/11/23 | Bezier Curves and Sword Slashes
-### 
+My first weapon was this sword(?) and for the attack itself I wanted to create a wave slash effect. Initially I used pygame's inbuilt gfxdraw.bezier() function to form the curve for this, which did technically work but I couldn't make the line any thicker nor access points on the line. I tried stacking more bezier lines behind it, but it just didn't look right.
+
+https://github.com/theShim/super-schizo-man/assets/116192010/adfc9f41-a239-4da3-a40a-6cb88838733f
+
+Further experimentation (the second attempt was better but it was impossible to efficiently fill the inside of it:
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/8644a8ad-2386-42f9-9861-b23c4dd5cd20)
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/8b42cbf4-75af-4c1a-bda0-f72845b3cca8)
+
+The next idea was to simply make the bezier line myself. So I found these functions on Stack Overflow to do it for me and with some testing got it working.
+
+```python
+def ptOnCurve(b, t):
+    q = b.copy()
+    for k in range(1, len(b)):
+        for i in range(len(b) - k):
+            q[i] = (1-t) * q[i][0] + t * q[i+1][0], (1-t) * q[i][1] + t * q[i+1][1]
+    return round(q[0][0]), round(q[0][1])
+
+def bezierfy(points, samples): #no idea how this works just does, i think it's just recursive lerping though
+    pts = [ptOnCurve(points, i/samples) for i in range(samples+1)]
+    return pts
+```
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/42058837-6de8-4e96-a68d-6d4b52b7da82)
+
+https://github.com/theShim/super-schizo-man/assets/116192010/a49b586d-7f55-470a-8180-b039c05b0b56
+
+https://github.com/theShim/super-schizo-man/assets/116192010/34b36f4b-bc88-4c5f-8671-680b35b35a12
+
+Filling in the polygon points and letting the curve fade away gave me the final result. The code can be found [here](https://github.com/theShim/super-schizo-man/blob/master/scripts/particles/sword_slash.py).
+
+https://github.com/theShim/super-schizo-man/assets/116192010/1b85b490-c039-442e-8d0a-51ebe949b332
 
 ***
 
 # 04/03/24 | Grass
-###
 https://github.com/theShim/super-schizo-man/assets/116192010/a590b30e-4b28-4e60-8456-fc1843d74c4d
 
 The grass is looking pretty janky, moving through it just changes the state of it which doesn't really give the effect of running through blades of grass.
@@ -19,6 +50,128 @@ It does need a bit of work still, perhaps making the hitbox that the grass sprea
 
 # 10/03/24 | Water
 
+To make the bodies of water, I first converted the water tiles in the tilemap to grouped areas of water with a bounding box. This helped ensure only the top layer of the water was affected and is generally a more efficient way than handling all of the tiles seperately.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/77a54536-9c62-4753-8ca1-61c0c2780d29)
+
+```python
+    def clump_water(self):
+        groups = segment_water(self.water_tiles)
+        self.water_tiles = []
+        for g in groups:
+            positions = list(map(lambda t:t[0], g))
+            xs, ys = list(zip(*positions))
+
+            x = min(xs)
+            y = min(ys)
+            width = max(xs) - min(xs) + 1
+            height = max(ys) - min(ys) + 1
+            variant = g[0][1]
+            self.water_tiles.append(Water(self.game, [x, y], [width, height], variant))
+
+    def segment_water(water_tiles):
+        groups = []
+        visited = set()
+        for pos in water_tiles:
+            if pos not in visited:
+                group = []
+                dfs(pos, water_tiles, visited, group)
+                groups.append(group)
+        return groups
+
+    def get_adjacent_tiles(pos, tiles):
+        x, y = pos
+        adjacent_tiles = []
+        for dx in [-1, 0, 1]:
+            for dy in [-1, 0, 1]:
+                if (dx != dy) and (x + dx, y + dy) in tiles:
+                    adjacent_tiles.append((x + dx, y + dy))
+        return adjacent_tiles
+
+    def dfs(start_pos, tiles, visited, group):
+        visited.add(start_pos)
+        group.append([start_pos, tiles[start_pos]])
+        adjacent_tiles = get_adjacent_tiles(start_pos, tiles)
+        for tile in adjacent_tiles:
+            if tile not in visited:
+                dfs(tile, tiles, visited, group)
+```
+
+The next step was simuating the wave itself on the surface of the water. To achieve this I used a pretty common method of having springs at the surface of the water that get offset by a certain y value (in this case by using the y value of the mouse position). Each frame, I iterate through each spring and apply the offset to its adjacent springs with some dampening factor.
+
+
+https://github.com/theShim/super-schizo-man/assets/116192010/42a5146e-c0a7-439c-af98-edd613bcd4d8
+
+Currently, the surface looks very disconnected but to avoid simulating many more springs, I used scipy's interpolation function to lerp a curve between the existing spring points for a much smoother surface.
+
+
+https://github.com/theShim/super-schizo-man/assets/116192010/d664b09a-2ce7-4b1f-b836-fc3513263342
+
+```python
+class Spring(pygame.sprite.Sprite):
+    ...
+
+    def move(self):
+        dh = self.target_height - self.pos.y #delta height from resting position
+        if abs(dh) < 0.01:
+            self.pos.y = self.target_height
+        
+        self.vel += self.tension * dh - self.vel * self.dampening
+        self.pos.y += self.vel
+
+class Wave(pygame.sprite.Sprite):
+    ...
+
+    def spread_wave(self):
+        spread = 0.02
+        for i in range(len(self.springs)):
+            springs = self.springs.sprites().copy()
+            if i > 0:
+                springs[i - 1].vel += spread * (springs[i].pos.y - springs[i - 1].pos.y)
+            try:
+                springs[i + 1].vel += spread * (springs[i].pos.y - springs[i + 1].pos.y)
+            except IndexError:
+                pass
+
+    def update(self, screen):
+        self.draw(screen)
+
+        self.springs.update(screen)
+        self.spread_wave()
+
+    def draw(self, screen):
+        springs = self.springs.sprites().copy()
+        points = get_curve(list(map(lambda s: s.pos, springs)))
+        #draw the curve
+
+def get_curve(points):
+    x_new = np.arange(points[0].x, points[-1].x, 1)
+    x = np.array([i.x for i in points[:-1]])
+    y = np.array([i.y for i in points[:-1]])
+    f = interp1d(x, y, kind='cubic', fill_value='extrapolate')
+    y_new = f(x_new)
+    x1 = list(x_new)
+    y1 = list(y_new)
+    points = [vec(x1[i], y1[i]) for i in range(len(x1))]
+    return points
+```
+
+In the final product, obviously the mouse had to be replaced with the player itself and that was done. The rest of the code for this can be found [here](https://github.com/theShim/super-schizo-man/blob/master/scripts/nature_tiles/water.py).
+
+```python
+    def player_collision(self, player):
+        if player.vel.y <= 0:
+            return
+        
+        for spring in self.springs.sprites():
+            if spring.pinned: continue
+            if player.hitbox.collidepoint(spring.pos):
+                spring.pos.y += min(10, 1.2 ** player.vel.y)
+```
+
+https://github.com/theShim/super-schizo-man/assets/116192010/c7be7606-19c8-4ffa-af07-08b7e02eb8af
+
+
 ***
 
 # 18/03/24 | Stars and the Universe
@@ -31,7 +184,7 @@ For the waypoint system, I wanted to avoid a dreary menu with every point in a l
 
 All of this was done with some standard 3D projection code, with the main code relying in these functions:
 
-```    
+```python   
     def get_pos_3d(self, scale=35):
         angle = math.radians(random.uniform(0, 360))
         radius = random.uniform(HEIGHT//scale, HEIGHT) * scale
@@ -64,11 +217,11 @@ Next I wanted stars to orbit around the line segments connecting the constellati
 - Secondly, while a line in 2D can only have 2 normal vectors, or at least 1 normal line, there are infinite rotations for that normal in 3D, creating almost a circle around the line at every point along it, which led me to my next idea.
 
 2) Finding the equation of a cylinder.
-- Every possible point the orbiting point could land on is essentially on the curved surface area of a cylinder, of which axis is the line segment the star is orbiting around. Something like this (i need to access a point on the blue arrow):
+- Every possible point the orbiting point could land on is essentially on the curved surface area of a cylinder, of which axis is the line segment the star is orbiting around. Something like this (I need to access a point on the blue arrow):
 
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/20ae523f-0988-471c-8549-c8baaef623d4)
 
-- This proved to be very difficult to do with standard equatios, the closet I got was this but it was impossible to rotate it at all or centre the cylinder along the line segment, at least to my understanding:
+- This proved to be very difficult to do with standard equations; the closest I got was this but it was impossible to rotate it at all or centre the cylinder along the line segment, at least to my understanding:
 
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/5255f58f-6a24-4752-aaf6-204f3115b9ef)
 
@@ -81,9 +234,7 @@ Next I wanted stars to orbit around the line segments connecting the constellati
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/d5082700-7c61-4fcb-9fa2-34074701b5ce)
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/f7e24c64-1a4f-4f78-8d44-dee65acefba3)
 
-https://github.com/theShim/super-schizo-man/assets/116192010/a5b4c97d-81f7-4ad6-987b-1eb6ef669ff7
-
-```
+```python
     def current_vector(self):
         pos = self.current_pos()
 
@@ -97,12 +248,14 @@ https://github.com/theShim/super-schizo-man/assets/116192010/a5b4c97d-81f7-4ad6-
             if any(v_norm):
                 break
         
-        angle = np.radians(self.a%360)
         axis = v / np.linalg.norm(v)
+        angle = np.radians(self.a%360)
         cos_theta = np.cos(angle)
         sin_theta = np.sin(angle)
+
         cross = np.cross(axis, v_norm)
         dot = np.dot(axis, v_norm)
+
         v_rotted = np.array(v_norm) * cos_theta + cross * sin_theta + axis * dot * (1 - cos_theta)
         pos += vec3(v_rotted.tolist()).normalize() * self.orbit_radius
 
@@ -110,5 +263,7 @@ https://github.com/theShim/super-schizo-man/assets/116192010/a5b4c97d-81f7-4ad6-
 ```
 
 Then I gave these particle effects that faded out to give the illusion of it moving around the line and that was it. I was chuffed to bits. This and the rest of the star code can be found [here](https://github.com/theShim/super-schizo-man/blob/master/scripts/gui/star_waypoint_thing.py).
+
+https://github.com/theShim/super-schizo-man/assets/116192010/93e459cc-3923-4ce1-b4cf-a2b0cd60dbc8
 
 ***
