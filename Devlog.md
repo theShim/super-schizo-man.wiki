@@ -267,3 +267,6 @@ Then I gave these particle effects that faded out to give the illusion of it mov
 https://github.com/theShim/super-schizo-man/assets/116192010/93e459cc-3923-4ce1-b4cf-a2b0cd60dbc8
 
 ***
+
+# 04/04/24 | Dash
+This would be my first actual move, hopefully of many, so I decided to make a robust move manager to help in the long term.
