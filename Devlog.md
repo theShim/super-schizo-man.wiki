@@ -270,3 +270,74 @@ https://github.com/theShim/super-schizo-man/assets/116192010/93e459cc-3923-4ce1-
 
 # 04/04/24 | Dash
 This would be my first actual move, hopefully of many, so I decided to make a robust move manager to help in the long term.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/94fed328-a002-4704-99d7-3dc0ba6fbee0)
+
+I began with the manager itself, creating a dictionary for the moves with their own individual key sequences.
+
+```python
+class Move_Manager:
+    def __init__(self, player):
+        self.player = player
+        self.moves = {}
+
+        for move in [
+            Move(self.player, "dash", [CONTROLS["dash"]], FPS),
+        ]:
+            self.add_move(move)
+            
+        ###################################################################################### 
+
+    def add_move(self, move: Move):
+        self.moves[move.name] = move
+
+    def execute_move(self, keys, particle_manager):
+        for move_name, move in self.moves.items():
+            if move.check_sequence(keys):
+                print("Executing:", move_name)
+                move.execute(particle_manager)
+                return True
+        return False
+            
+        ###################################################################################### 
+
+    def update(self, keys, particle_manager):
+        self.execute_move(keys, particle_manager)
+```
+
+```python
+class Move:
+    def __init__(self, player, name: str, sequence: list, cooldown=None):
+        self.player = player
+
+        self.name = name
+        self.sequence = sequence # can be one key
+        self.cooldown = cooldown
+            
+        ###################################################################################### 
+
+    def check_sequence(self, keys) -> bool:
+        seq = self.sequence[:]
+        for key in seq:
+            if keys[key]:
+                seq.pop(0)
+                if len(seq) == 0:
+                    return True
+            else:
+                return False
+        return False
+    
+    def execute(self, particle_manager):
+        if self.name == "dash":
+            self.dash(particle_manager)
+            
+        ###################################################################################### 
+
+    def dash(self, particle_manager):
+        self.player.acc.y = self.player.vel.y = 0
+        self.player.vel.x = self.player.run_speed * 20
+        self.player.vel.x *= -1 if self.player.direction == "left" else 1
+```
+Then I worked on the "Move" object. This indeed worked, but had some critical flaws.
+1. Moves could be held down which meant in this case infinite dashes. In the long term this would completely break any form of combo attack needing multiple moves back to back.
+2. There was no cooldown, i.e. moves could be spammed, including alongside one another.
