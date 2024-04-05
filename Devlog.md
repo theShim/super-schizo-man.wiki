@@ -262,6 +262,7 @@ Next I wanted stars to orbit around the line segments connecting the constellati
         return pos
 ```
 
+## 31/03/24
 Then I gave these particle effects that faded out to give the illusion of it moving around the line and that was it. I was chuffed to bits. This and the rest of the star code can be found [here](https://github.com/theShim/super-schizo-man/blob/master/scripts/gui/star_waypoint_thing.py).
 
 https://github.com/theShim/super-schizo-man/assets/116192010/93e459cc-3923-4ce1-b4cf-a2b0cd60dbc8
@@ -341,3 +342,76 @@ class Move:
 Then I worked on the "Move" object. This indeed worked, but had some critical flaws.
 1. Moves could be held down which meant in this case infinite dashes. In the long term this would completely break any form of combo attack needing multiple moves back to back.
 2. There was no cooldown, i.e. moves could be spammed, including alongside one another.
+3. It couldn't REALLY handle back to back inputs, rather requiring the user to press them all the same time.
+
+## 05/04/24
+This was my next iteration. The manager itself generally stayed the same just that I split the dash move into the 4 directiona components. This could now handle back-to-back combo inputs which will be ideal for long attack strings if I ever implemented them. If I don't I will still ensure to use this base class for other projects. The next hurdle was allowing for leeway between attacks and perhaps I will use my Timer to do so.
+
+```python
+class Move:
+    def __init__(self, parent, name: str, sequence: list, duration=None, between_delay=FPS/4):
+        self.parent = parent
+        self.game = self.parent.game
+        self.player = self.parent.player
+
+        self.name = name
+        self.between_delay = int(between_delay)
+
+        self.sequence = sequence
+        self.key_map = {key : False for key in self.sequence}
+        self.stack = []
+
+        self.move_timer = Timer(duration, 1)
+        self.move_timer.switch(False)
+            
+        ###################################################################################### 
+
+    def check_sequence(self, keys: pygame.key.ScancodeWrapper) -> bool:
+        if self.move_timer.run and not self.move_timer.finished:
+            self.move_timer.update()
+            return True
+        
+        current_key_map = {to_press : keys[to_press] for to_press in self.sequence}
+        if current_key_map != self.key_map:
+            new = [key for key in self.sequence if current_key_map[key] and current_key_map[key] != self.key_map[key]]
+            self.key_map = current_key_map.copy()
+
+            if new:
+                to_add = new[0]
+                if self.sequence[len(self.stack)] == to_add:
+                    self.stack.append(to_add)
+
+                if self.stack == self.sequence:
+                    self.move_timer.run = True
+                    self.move_timer.reset()
+                    self.stack = []
+                    return True
+        
+        return False
+    
+    def execute(self, keys, particle_manager):
+        if self.name.endswith("_dash"):
+            self.dash(keys, particle_manager, self.name)
+
+        else:
+            print(self.name)
+            
+        ###################################################################################### 
+
+    def dash(self, keys, particle_manager, dash_dir):
+        self.player.acc.x = self.player.vel.x = 0
+        self.player.acc.y = self.player.vel.y = 0
+
+        if dash_dir == "l_dash":
+            self.player.vel.x = self.player.run_speed * -20
+        elif dash_dir == "r_dash":
+            self.player.vel.x = self.player.run_speed * 20
+
+        elif dash_dir == "u_dash":
+            self.player.vel.y = self.player.run_speed * -10
+        elif dash_dir == "d_dash":
+            self.player.vel.y = self.player.run_speed * 10
+
+        self.player.change_status("dash")
+```
+
