@@ -366,27 +366,32 @@ class Move:
             
         ###################################################################################### 
 
-    def check_sequence(self, keys: pygame.key.ScancodeWrapper) -> bool:
+    def check_sequence(self, keys) -> bool:
+        #if the move has already been entered then keep updating it for its duration
         if self.move_timer.run and not self.move_timer.finished:
             self.move_timer.update()
             return True
         
         current_key_map = {to_press : keys[to_press] for to_press in self.sequence}
         if current_key_map != self.key_map:
+            #new changes of key states this frame compared to the last, specifically pressing not releasing keys
             new = [key for key in self.sequence if current_key_map[key] and current_key_map[key] != self.key_map[key]]
             self.key_map = current_key_map.copy()
 
             if new:
+                #if its the right move add it to the stack
                 to_add = new[0]
                 if self.sequence[len(self.stack)] == to_add:
                     self.stack.append(to_add)
 
+                #if the stack is complete, and should now be ordered, then the move itself can be run.
                 if self.stack == self.sequence:
                     self.move_timer.run = True
                     self.move_timer.reset()
                     self.stack = []
                     return True
         
+        #if no key is entered or the incorrect sequeunce is entered, nothing should happen
         return False
     
     def execute(self, keys, particle_manager):
