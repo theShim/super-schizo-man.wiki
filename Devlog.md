@@ -693,5 +693,3 @@ class Minimap:
         screen.blit(map_, map_.get_rect(topright=self.border_rect.topright))
         screen.blit(self.border, self.border_rect)
 ```
-
-***
