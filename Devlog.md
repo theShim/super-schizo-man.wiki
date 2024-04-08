@@ -580,3 +580,84 @@ class Move:
                 self.triggered_move = move
                 break
 ```
+
+https://github.com/theShim/super-schizo-man/assets/116192010/73b04958-078f-4d6c-82aa-5352be4ad992
+
+***
+
+# 08/04/24 | Minimap
+First I used a simple flood fill algorithm to make a map of every tile. This is technically more efficient than just going through every coordinate in the tilemap since I can find neighbours and disregard tiles I've already been to much faster, especially when looking for outlined tiles.
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/b22d7124-fcbf-48ad-85e1-6690e1e1164e)
+
+```python
+def find_outline(tilemap, start_x, start_y):
+    outline_tiles = set()
+    stack = [(start_x, start_y)]
+    
+    while stack:
+        x, y = stack.pop()
+        if (x, y) not in outline_tiles:
+            outline_tiles.add((x, y))
+            # Check neighbors
+            neighbors = [(x+1, y), (x-1, y), (x, y+1), (x, y-1)]
+            for nx, ny in neighbors:
+                if (nx, ny) not in outline_tiles and tilemap.get(f"{nx};{ny}"):
+                    stack.append((nx, ny))
+    
+    return outline_tiles
+
+def find_tile_outlines(tilemap):
+    outlines = []
+    visited = set()
+    for key in tilemap:
+        x, y = map(int, key.split(';'))
+        if (x, y) not in visited:
+            outline = find_outline(tilemap, x, y)
+            outlines.append(outline)
+            visited.update(outline)
+    return outlines
+```
+
+The next step was finding the outlined tiles from the clumps. For this, I got some help from @dozing-off.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/c505654d-53fc-49a4-bc82-969799b6c1e1)
+
+And so that's what I did.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/98347f6d-7936-4a62-8337-c04af14ab9e8)
+
+```python
+    def find_tiles_outline(self):
+        outlines = []
+        visited = set()
+
+        for key in self.tilemap.tile_map:
+            tile = self.tilemap.tile_map[key]
+            x, y = tile.pos
+            if (x, y) not in visited:
+                outline = self.find_outline(visited, x, y)
+                outlines.append(outline)
+
+        return set().union(*outlines)
+    
+    def find_outline(self, visited: set, start_x, start_y):
+        outline_tiles = set()
+        stack = [(start_x, start_y)]
+
+        while stack:
+            x, y = stack.pop()
+            if (x, y) not in visited:
+                visited.add((x, y))
+                
+                if (tile:=self.tilemap.tile_map.get(f"{x};{y}")) and tile.type not in INVISIBLE_TILES:
+                    neighbours = [(x+1, y), (x-1, y), (x, y+1), (x, y-1)]
+
+                    valid_neighbours = [(nx, ny) for nx, ny in neighbours if (tile:=self.tilemap.tile_map.get(f"{nx};{ny}")) and tile.type not in INVISIBLE_TILES]
+                    if len(valid_neighbours) != 4:
+                        outline_tiles.add((x, y))
+
+                    unvisited_neighbours = [(nx, ny) for nx, ny in valid_neighbours if (nx, ny) not in visited]
+                    stack.extend(unvisited_neighbours)
+
+        return outline_tiles
+```
