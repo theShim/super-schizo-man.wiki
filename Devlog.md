@@ -661,3 +661,35 @@ And so that's what I did.
 
         return outline_tiles
 ```
+
+I slapped together a border, and added the existing offset to the tiles and we have a rough minimap system. The next steps will probably be making the minimap cover a larger area than just the stuff on the screen, or it would be pretty useless. I also plan to add icons or indicators (prolly just coloured squares) for players, entities etc.
+
+https://github.com/theShim/super-schizo-man/assets/116192010/507714aa-c359-4616-80e1-164677a2fb30
+
+```python
+class Minimap:
+     ...
+
+    def __init__(self, game, tiles):
+        super().__init__()
+        self.game = game
+        self.z = Z_LAYERS["in-game gui"]
+
+        self.tiles = tiles
+        self.map_size = vec(self.BORDER.get_size()) - vec(15, 15)
+
+        self.border = self.BORDER.copy()
+        self.border_rect = self.border.get_rect(topright=(WIDTH-3, 3))
+
+    def update(self, screen, offset):
+        map_ = pygame.Surface((WIDTH/TILE_SIZE, HEIGHT/TILE_SIZE), pygame.SRCALPHA)
+        map_.fill((0, 0, 0))
+        for tile in self.game.stage_loader.tilemap.render_tiles(offset):
+            if tuple(tile.pos) in self.tiles:
+                map_pos = (vec(tile.pos) - vec(offset) / TILE_SIZE)
+                map_.set_at((math.floor(map_pos.x), math.floor(map_pos.y)), (92, 95, 112))
+        map_ = pygame.transform.scale(map_, self.map_size)
+
+        screen.blit(map_, map_.get_rect(topright=self.border_rect.topright))
+        screen.blit(self.border, self.border_rect)
+```
