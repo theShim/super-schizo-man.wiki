@@ -618,7 +618,7 @@ def find_tile_outlines(tilemap):
     return outlines
 ```
 
-The next step was finding the outlined tiles from the clumps. For this, I got some help from @dozing-off.
+The next step was finding the outlined tiles from the clumps. For this, I got some help from [@dozing-off](https://github.com/dozing-off).
 
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/c505654d-53fc-49a4-bc82-969799b6c1e1)
 
