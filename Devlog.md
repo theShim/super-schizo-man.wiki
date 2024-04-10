@@ -587,6 +587,7 @@ https://github.com/theShim/super-schizo-man/assets/116192010/73b04958-078f-4d6c-
 
 # 08/04/24 | Minimap
 First I used a simple flood fill algorithm to make a map of every tile. This is technically more efficient than just going through every coordinate in the tilemap since I can find neighbours and disregard tiles I've already been to much faster, especially when looking for outlined tiles.
+
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/b22d7124-fcbf-48ad-85e1-6690e1e1164e)
 
 ```python
@@ -693,3 +694,54 @@ class Minimap:
         screen.blit(map_, map_.get_rect(topright=self.border_rect.topright))
         screen.blit(self.border, self.border_rect)
 ```
+
+***
+
+# 10/04/24 | Bridges
+Other than the water, there weren't many other very interactive tiles thus far in the game, so I decided the next task should be a physics simulated bridges. To do this, I immediately had 2 ideas:
+
+1) Use verlet integration like my swaying vines but just as a long string connected by joints (in reality being planks).
+2) Pseudo-simulate it, i.e. just don't bother with any physics and just offset the planks y values depending the player-position.
+
+Verlet integration, while looking cool, tend to have a few drawbacks at least in my experience. It was somewhat inefficient at large scales with many points (without optimising it with something like numpy and numba) and very difficult to do collisions with especially with this task I'm using it for. The second was clearly the smarter, more efficient and rational decision that anyone would do. So here's how I did verlet integration.
+
+
+The first step was getting the actual Bridge object in game, so I just made a custom Offgrid_Tile - similar to my Torch class - and shoved it into the level editor.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/2cf80a86-9755-43d1-b91a-e434491b8ae4)
+
+```python
+class Bridge(pygame.sprite.Sprite):
+    def __init__(self, pos, variant):
+        super().__init__()
+        self.type = "bridge"
+        self.variant = variant
+        self.z = Z_LAYERS["foreground offgrid"]
+
+        self.pos = pos
+        self.end_pos = None
+
+    @property
+    def dict(self):
+        return {'type':self.type, "pos":self.pos, "end_pos":self.end_pos, "variant":self.variant}
+
+    def update(self, screen, offset):
+        #temporary showing joints
+        pygame.draw.line(screen, (201, 201, 201), vec(self.pos) - offset + vec(5, 5), vec(self.end_pos) - offset + vec(5, 5), 1)
+```
+
+There was a small bug related to how tiles were rendered based off their self.pos, since most tiles only have one position. This meant the bridge wouldn't render if the first part of it wasn't on screen but an if statement quickly dealt with that.
+
+```python
+    def render_offgrid(self, offset):
+        for tile in self.offgrid_tiles:
+            if (offset.x - TILE_SIZE < tile.pos[0] < offset.x + WIDTH and
+                offset.y - TILE_SIZE < tile.pos[1] < offset.y + HEIGHT):
+                # tile.draw(screen, offset)
+                yield tile
+            elif tile.type == "bridge" and (offset.x - TILE_SIZE < tile.end_pos[0] < offset.x + WIDTH and
+                                            offset.y - TILE_SIZE < tile.end_pos[1] < offset.y + HEIGHT):
+                yield tile
+```
+
+Now for the fun stuff. I imported by old verlet module and took apart my cloth simulation code.
