@@ -1,4 +1,5 @@
-# Welcome to the super-schizo-man wiki!
+# Welcome to the Super Schizo Man wiki!
+The name's still a work in progress.
 
 ***
 
