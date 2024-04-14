@@ -745,3 +745,116 @@ There was a small bug related to how tiles were rendered based off their self.po
 ```
 
 Now for the fun stuff. I imported by old verlet module and took apart my cloth simulation code.
+
+There were a FEW bugs though.
+
+https://github.com/theShim/super-schizo-man/assets/116192010/a26313f2-e89d-4500-bdec-83f6e1fff6d7
+
+https://github.com/theShim/super-schizo-man/assets/116192010/1585e158-dac2-4084-8c1f-af76ca2d1929
+
+```python
+class Bridge(pygame.sprite.Sprite):
+    def __init__(self, pos, variant, end_pos):
+        super().__init__()
+        self.type = "bridge"
+        self.variant = variant
+        self.z = Z_LAYERS["foreground offgrid"]
+
+        self.pos = [pos[0] + 5, pos[1] + 5]
+        self.end_pos = [end_pos[0] + 5, end_pos[1] + 5]
+
+        self.points = np.linspace(self.pos, self.end_pos, 12)
+        self.old_points = self.points.copy()
+        self.pinned = [0, len(self.points)-1]
+        self.joints = [(i, i+1) for i in range(len(self.points)-1)]
+        self.lengths = []
+        for j in self.joints:
+            p1 = self.points[j[0]].tolist()
+            p2 = self.points[j[1]].tolist()
+            length = math.sqrt((p2[0] - p1[0])**2 + (p2[1] - p1[1])**2) - 5
+            self.lengths.append(length)
+
+    @property
+    def dict(self):
+        return {'type':self.type, "pos":self.pos, "end_pos":self.end_pos, "variant":self.variant}
+    
+    def move(self):
+        temp = self.points.copy()
+
+        delta = (self.points - self.old_points)
+        delta[:, 1] += GRAV / 4
+        immovable_mask = np.zeros_like(self.points, dtype=bool)
+        immovable_mask[self.pinned] = True
+        delta[immovable_mask] = 0
+
+        self.points += delta
+        self.old_points = temp
+
+    def constrain(self):
+        for joint, length in zip(self.joints, self.lengths):
+            p1, p2 = self.points[joint[0]], self.points[joint[1]]
+            diff = p1 - p2
+            dist = math.sqrt((p2[0] - p1[0])**2 + (p2[1] - p1[1])**2)
+
+            try:
+                update = 0.5 * diff * (length - dist) / dist
+                update[np.isnan(update)] = 0  
+            except ZeroDivisionError:
+                update = np.zeros_like(diff)
+
+            if not (joint[0] in self.pinned or joint[1] in self.pinned):
+                self.points[joint[0]] += update
+                self.points[joint[1]] -= update
+            elif joint[0] not in self.pinned and joint[1] in self.pinned:
+                self.points[joint[0]] += 2 * update
+            elif joint[0] in self.pinned and joint[1] not in self.pinned:
+                self.points[joint[1]] -= 2 * update
+
+    def update(self, screen, offset):
+        self.move()
+        self.constrain()
+
+        for j in self.joints:
+            p1 = self.points[j[0]].tolist()
+            p2 = self.points[j[1]].tolist()
+            pygame.draw.line(screen, (201, 201, 201), vec(p1) - offset, vec(p2) - offset, 1)
+
+        #temporarily showing joints
+        # for p in self.points:
+        #     pygame.draw.circle(screen, (255, 255, 255), vec(p.tolist()) - offset, 5)
+```
+
+## 14/04/24
+After a bit of a break, I finally got the initial skeleton working.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/0ff4675d-6c50-466e-9099-110f4febd40d)
+
+Then using some geometry I inflated the line segments. This probably won't be the final design for it, but as a rough base this will be enough.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/9341e1da-bfd7-4e37-90e3-ccfbdc0c1979)
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/3cd43700-e3b1-4acf-bebd-14243b77d818)
+
+```python
+    def draw_segment(self, screen, offset, joint):
+        a = vec(self.points[joint[0]].tolist())
+        b = vec(self.points[joint[1]].tolist())
+        p1 = a.lerp(b, 0.1)
+        p2 = b.lerp(a, 0.1)
+
+        delta_y = p2[1] - p1[1]
+        delta_x = p2[0] - p1[0]
+        angle = math.atan2(delta_y, delta_x)
+
+        cos = math.cos
+        sin = math.sin
+        points = [
+            p1 + vec(cos(angle-90), sin(angle-90)) * 5 - offset,
+            p1 + vec(cos(angle+90), sin(angle+90)) * 5 - offset,
+            p2 + vec(cos(angle+90), sin(angle+90)) * 5 - offset,
+            p2 + vec(cos(angle-90), sin(angle-90)) * 5 - offset,
+        ]
+
+        pygame.draw.polygon(screen, (154, 57, 28), points)
+        pygame.draw.polygon(screen, (125, 38, 12), points, 1)
+```
