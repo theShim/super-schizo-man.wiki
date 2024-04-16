@@ -1,4 +1,4 @@
-# 13/11/23 | Bezier Curves and Sword Slashes
+# 13/11/23 | Sword Slashes
 My first weapon was this sword(?) and for the attack itself I wanted to create a wave slash effect. Initially I used pygame's inbuilt gfxdraw.bezier() function to form the curve for this, which did technically work but I couldn't make the line any thicker nor access points on the line. I tried stacking more bezier lines behind it, but it just didn't look right.
 
 https://github.com/theShim/super-schizo-man/assets/116192010/adfc9f41-a239-4da3-a40a-6cb88838733f
@@ -8,7 +8,31 @@ Further experimentation (the second attempt was better but it was impossible to 
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/8644a8ad-2386-42f9-9861-b23c4dd5cd20)
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/8b42cbf4-75af-4c1a-bda0-f72845b3cca8)
 
-The next idea was to simply make the bezier line myself. So I found these functions on Stack Overflow to do it for me and with some testing got it working.
+## 18/11/23 | The Bezier Saga
+
+The next idea was to simply make the bezier line myself, then realised I had no idea how they actually worked. For the next few hours I messed around in Desmos to figure out how these actually work.
+
+The basic premise relies on "linear interpolation" or lerping, basically just finding a point between 2 other points. Some pseudocode would be something like:
+
+```
+def lerp(A, B, t):
+   # A = Point 1
+   # B = Point 2
+   # t = Lerp factor, the proportion or factor along the line between A and B as a float between 0 and 1.
+   return A + (B - A) * t
+```
+
+https://github.com/theShim/super-schizo-man/assets/116192010/b5b6375f-1ddc-402f-8f0e-471177f34ad0
+
+Now get another point C and connect it to these points, with another "lerping point" on line BC. Then connect these 2 lerped points on AB and BC to form a line segment between these linked by the same lerping factor.
+
+https://github.com/theShim/super-schizo-man/assets/116192010/c6cc55aa-6300-4759-9ad8-81640b7295c9
+
+Now we can get ANOTHER lerping point on this new line, DE. What you'll see is that the path of this new point is a curve controlled by the positions of the points: a quadratic bezier. Adding more control points makes it a cubic bezier for finer control of the shape of the spline.
+
+https://github.com/theShim/super-schizo-man/assets/116192010/bb679b4e-c3a5-460d-ad3e-8be9d81d15e5
+
+All that was left was implementing it into python code. So I found these functions on Stack Overflow to do it for me and with some testing got it working.
 
 ```python
 def ptOnCurve(b, t):
