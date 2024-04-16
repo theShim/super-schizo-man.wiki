@@ -663,7 +663,7 @@ And so that's what I did.
         return outline_tiles
 ```
 
-I slapped together a border, and added the existing offset to the tiles and we have a rough minimap system. The next steps will probably be making the minimap cover a larger area than just the stuff on the screen, or it would be pretty useless. I also plan to add icons or indicators (prolly just coloured squares) for players, entities etc.
+I slapped together a border, and added the existing offset to the tiles and we have a rough minimap system. I also plan to add icons or indicators (prolly just coloured squares) for players, entities etc.
 
 https://github.com/theShim/super-schizo-man/assets/116192010/507714aa-c359-4616-80e1-164677a2fb30
 
@@ -694,6 +694,59 @@ class Minimap:
         screen.blit(map_, map_.get_rect(topright=self.border_rect.topright))
         screen.blit(self.border, self.border_rect)
 ```
+
+The next issue was the fact that the minimap is completely useless. Right now, it only shows tiles that are currently on screen which is only useful for my blind audience. To solve this, I need to figure out a way to scale the map up to show the surrounding area as well, with smaller pixels for each tile in the map itself. Hopefully, this will just be a case of making a bigger array and iterating through a larger area.
+
+## 16/04/24
+I added some functionality for this to several parts of the code. Firstly I added a "buffer" variable representing the number of extra tiles to add on each side of the screen in the map. Then I added this buffer thing to the tilemap's tile rendering generator.
+
+```python
+class Minimap(pygame.sprite.Sprite):
+    ...
+    
+    def __init__(self, game, tiles):
+        ...
+
+        self.buffer = [16*1.25, 10*1.25] # the buffersize for the surrounding area beyond the current screen (in no. of tiles) (ratio=8:5)
+
+    def update(self, screen, offset):
+        map_ = pygame.Surface((WIDTH/TILE_SIZE + self.buffer[0], HEIGHT/TILE_SIZE + self.buffer[1]), pygame.SRCALPHA)
+        map_.fill((0, 0, 0))
+        for tile in self.game.stage_loader.tilemap.render_tiles(offset, self.buffer):
+            if tuple(tile.pos) in self.tiles:
+                map_pos = (vec(tile.pos) - vec(offset) / TILE_SIZE)
+                map_.set_at((math.floor(map_pos.x + self.buffer[0]/2), math.floor(map_pos.y + self.buffer[1]/2)), (92, 95, 112))
+
+        player_pos = (vec(self.game.player.hitbox.midtop) - vec(offset)) / TILE_SIZE
+        player_pos = (math.floor(player_pos.x), math.floor(player_pos.y))
+        map_.set_at((player_pos[0] + int(self.buffer[0]/2), player_pos[1]+int(self.buffer[1]/2)),   (189, 17, 17))
+        map_.set_at((player_pos[0] + int(self.buffer[0]/2), player_pos[1]+int(self.buffer[1]/2)+1), (189, 17, 17))
+        map_ = pygame.transform.scale(map_, self.map_size)
+
+        screen.blit(map_, map_.get_rect(topright=self.border_rect.topright))
+        screen.blit(self.border, self.border_rect)
+```
+
+```python
+    def render_tiles(self, offset, buffer=[0, 0]):
+        start_x = int(offset.x // (self.tile_size) - buffer[0])
+        end_x = int((offset.x + self.game.screen.get_width()) // self.tile_size  + buffer[0]) + 1
+        start_y = int(offset.y // (self.tile_size) - buffer[1])
+        end_y = int((offset.y + self.game.screen.get_height()) // self.tile_size + buffer[1]) + 1
+
+        for x in range(start_x, end_x):
+            for y in range(start_y, end_y):
+                loc = f"{x};{y}"
+                if loc in self.tile_map:
+                    tile: Tile = self.tile_map[loc]
+
+                    if tile.type not in INVISIBLE_TILES or self.editor_flag == True:
+                        yield tile
+```
+
+Once all that was done, I got this which I'm happy with for now. I'll need to figure out a smart way to display enemies and items/entities eventually but  this is enough for the meantime. The code can be found [here]().
+
+https://github.com/theShim/super-schizo-man/assets/116192010/3e50c715-0d09-4384-bf72-17d736d7006a
 
 ***
 
