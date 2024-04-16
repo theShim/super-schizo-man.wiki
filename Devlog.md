@@ -935,3 +935,39 @@ Then using some geometry I inflated the line segments. This probably won't be th
         pygame.draw.polygon(screen, (154, 57, 28), points)
         pygame.draw.polygon(screen, (125, 38, 12), points, 1)
 ```
+
+## 16/04/24
+
+Couple bugs later and I got collisions working. It was a pretty scuffed algorithm and not really optimised at all but works so eh. Problem for future me.
+
+![16 04 2024_16 36 28_REC](https://github.com/theShim/super-schizo-man/assets/116192010/b741b647-916f-4d18-b6c6-5fbeb50b3952)
+
+https://github.com/theShim/super-schizo-man/assets/116192010/c4442288-cb12-4d76-a0cf-6ebc3515ce53
+
+```python
+    def player_collisions(self, joint, player):
+        p1 = vec(self.points[joint[0]].tolist())
+        p2 = vec(self.points[joint[1]].tolist())
+        rect: pygame.Rect = player.hitbox
+
+        if pygame.Rect(p1.x, p1.y, p2.x - p1.x, p2.y - p1.y).colliderect(rect):
+            player.rect.bottom = p2.y - 3
+            player.vel.y = 0 #reset y velocity
+            player.jumps = 2 #reset jumps
+            player.landed = True
+            self.touching = True
+            self.points[joint[0]] += 1 if self.points[joint[0]] not in self.points[self.pinned] else 0 
+            self.points[joint[1]] += 1 if self.points[joint[1]] not in self.points[self.pinned] else 0  
+            return True
+        
+        self.touching = False
+        return False
+```
+
+The rest from now on is just design wise. I was considering making the sprite art for it but realised it would be difficult to rotate them all into position especially with the wacky movement verlet tends to have.
+
+I added a arm-holding string thingy and some connections to it for now. I changed up the planks as well.
+
+![16 04 2024_18 09 41_REC](https://github.com/theShim/super-schizo-man/assets/116192010/ed9e0e63-540b-497c-ada3-882bd81658fb)
+
+***
