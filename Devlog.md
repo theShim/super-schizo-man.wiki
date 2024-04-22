@@ -969,3 +969,5 @@ The rest from now on is just design wise. I was considering making the sprite ar
 I added a arm-holding string thingy and some connections to it for now. I changed up the planks as well.
 
 ![16 04 2024_18 09 41_REC](https://github.com/theShim/super-schizo-man/assets/116192010/ed9e0e63-540b-497c-ada3-882bd81658fb)
+
+***
