@@ -971,3 +971,71 @@ I added a arm-holding string thingy and some connections to it for now. I change
 ![16 04 2024_18 09 41_REC](https://github.com/theShim/super-schizo-man/assets/116192010/ed9e0e63-540b-497c-ada3-882bd81658fb)
 
 ***
+
+***
+
+# 28/04/24 | New Sky Background
+
+For this one, I wanted to make another parallax-scrolling background, similar to one of my old foresty backgrounds that can still be found in the scripts/world_loading/backgrounds.py file. The basic premise of parallax scrolling is having multiple elements on screen moving at different rates, proportionally to the player's movement.
+
+For example, I have this background I found off itch.io by @tokenslol:
+
+![test](https://github.com/theShim/super-schizo-man/assets/116192010/49ff6ca9-cb40-466c-bc1a-97d9b6befde6)
+
+This can be split into several layers, blitted on top of each other at different "speeds" depending on how close to the screen it is.
+
+![bg-0](https://github.com/theShim/super-schizo-man/assets/116192010/c2449529-6cbd-45a7-bd2b-8ee64f028ec8)
+![bg-1](https://github.com/theShim/super-schizo-man/assets/116192010/69296259-445e-4115-8d86-b3bd995a1418)
+![bg-2](https://github.com/theShim/super-schizo-man/assets/116192010/c675d2ac-1f75-432b-971f-f986c7a98a7e)
+![bg-3](https://github.com/theShim/super-schizo-man/assets/116192010/06aa2a05-797b-44c4-a934-2d121ff4f3cf)
+![bg-4](https://github.com/theShim/super-schizo-man/assets/116192010/e784e7f3-1a5e-4605-9abc-884f9e741f99)
+
+```python
+        bg = pygame.Surface((WIDTH*2, HEIGHT*2))
+        bg.fill((144, 202, 183))
+
+        speed = 0
+        x = 0
+        for spr in Sky_Background.SPRITES[:5]:
+            bg.blit(spr, (int(offsetx - WIDTH) * (x*speed) - 100, -spr.get_height()/2.5))
+            speed -= 0.005
+            x += 1
+            
+        Sky_Background.CACHED_BACKGROUNDS[offsetx] = bg
+```
+
+This can be time-intensive, so as with most things, caching can provide a quick access to previously made backgrounds depending on the offset. I just have a dictionary storing this but the LRUCache from the cachetools package is definitely an option, although I have little experience with it.
+
+Following the background itself, it still felt a bit empty so I decided to add some clouds.
+
+![cloud-0](https://github.com/theShim/super-schizo-man/assets/116192010/9d65efa9-71f5-4381-acdb-3d6ed2717d27)
+![cloud-1](https://github.com/theShim/super-schizo-man/assets/116192010/fbd689f2-31d1-4a50-8b3b-f08ea42882aa)
+![cloud-2](https://github.com/theShim/super-schizo-man/assets/116192010/e6d0e513-6b1f-43fc-924e-b41f2017bfa9)
+![cloud-3](https://github.com/theShim/super-schizo-man/assets/116192010/33a5df5e-2e17-459c-a1b7-966236fba5a4)
+
+I couldn't really be bothered to make them their own class, and it might even be inefficient so I decided to just stick with a list containing the information of each cloud, and updating them accordingly each timestep.
+
+```python
+        self.clouds = []
+        for i in range(10):
+            if i % 3 == 0: continue
+            z = random.uniform(5, 8)
+            x = random.uniform(0, WIDTH)
+            y = (((i/10)*HEIGHT + random.uniform(-1, 1) * 20))
+            self.clouds += [{"z":int(z), "pos":[x, y], "speed":(z-4)/2}]
+        self.clouds = sorted(self.clouds, key=lambda c: c["z"]) #allows blitting from back to front for depth
+
+    def update(self):
+        ...
+
+        for cloud in self.clouds:
+            self.screen.blit((spr:=self.SPRITES[int(cloud["z"])]), cloud["pos"])
+            cloud["pos"][0] -= cloud["speed"]
+            
+            if cloud["pos"][0] + spr.get_width() < 0:
+                cloud["pos"][0] = WIDTH
+```
+
+https://github.com/theShim/super-schizo-man/assets/116192010/02ed1893-4bbd-429e-b607-d13d5d6bdee4
+
+I'll probably work on more art related things soon such as more tilesets, which should allow me to do more world-building and make actual story related stuff.
