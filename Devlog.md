@@ -1038,4 +1038,10 @@ I couldn't really be bothered to make them their own class, and it might even be
 
 https://github.com/theShim/super-schizo-man/assets/116192010/02ed1893-4bbd-429e-b607-d13d5d6bdee4
 
-I'll probably work on more art related things soon such as more tilesets, which should allow me to do more world-building and make actual story related stuff.
+I'll probably work on more art related things soon such as more tile sets, which should allow me to do more world-building and make actual story related stuff.
+
+***
+
+# 01/05/24 | Pixel Art Editor
+
+Currently most of my art and tilesets have been made in Microsoft Paint and 
