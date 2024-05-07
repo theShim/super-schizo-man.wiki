@@ -970,7 +970,9 @@ I added a arm-holding string thingy and some connections to it for now. I change
 
 ![16 04 2024_18 09 41_REC](https://github.com/theShim/super-schizo-man/assets/116192010/ed9e0e63-540b-497c-ada3-882bd81658fb)
 
-***
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/242c01fa-81df-4e46-bde4-f6137dbdc91f)
+
+I might use actual sprites and rotate them at some point but that might get messy, and I think this looks fine as is.
 
 ***
 
