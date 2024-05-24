@@ -1044,11 +1044,17 @@ I'll probably work on more art related things soon such as more tile sets, which
 
 ***
 
-# 01/05/24 | Pixel Art Editor
-
-Currently most of my art and tilesets have been made in Microsoft Paint and 
+# 04/05/24 | Grabbable Vines
 
 ***
 
-# 04/05/24 | Grabbable Vines
+# 24/05/24 | Explosions and VFX
+
+Decided to do some graphics based stuff for a bit, so here's an explosion effect.
+
+![pixil-gif-drawing](https://github.com/theShim/super-schizo-man/assets/116192010/3a0452b9-2ae7-4fb8-a082-2712a3f7384a)
+
+I worked with a couple different palettes as well, these being some of my favourite probably.
+
+![pixil-gif-drawing (2)](https://github.com/theShim/super-schizo-man/assets/116192010/66b4f47f-85f6-4d91-a17b-a32d34ab5cf4)
 
