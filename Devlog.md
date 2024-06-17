@@ -1058,3 +1058,10 @@ I worked with a couple different palettes as well, these being some of my favour
 
 ![pixil-gif-drawing (2)](https://github.com/theShim/super-schizo-man/assets/116192010/66b4f47f-85f6-4d91-a17b-a32d34ab5cf4)
 
+# 17/06/24 | States and Stages
+
+A bit of a boring devlog, but nonetheless an important one. The current stage loading setup is pretty crap, and isn't robust at all for the long term. So as an alternative the next task will be to make a finite state machine to handle the current state.
+
+The basic premise is as follows:
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/9b38e5b0-1ad6-4049-bded-2a5fd3c16bfe)
