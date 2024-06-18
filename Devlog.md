@@ -1065,3 +1065,112 @@ A bit of a boring devlog, but nonetheless an important one. The current stage lo
 The basic premise is as follows:
 
 ![image](https://github.com/theShim/super-schizo-man/assets/116192010/9b38e5b0-1ad6-4049-bded-2a5fd3c16bfe)
+
+```python
+class State_Loader:
+    def __init__(self, game):
+        self.game = game
+        self.states: list[State] = []
+
+        self.last_state = None
+
+        #############################################################################
+    
+    @property
+    def current_state(self):
+        return self.states[-1]
+
+    @property
+    def tilemap(self) -> Tilemap:
+        if (t := self.current_state.tilemap): return t
+        else:
+            for i in range(len(self.states)-2, -1, -1):
+                if (t := self.states[i].tilemap): 
+                    break
+            else:
+                t = "No Tilemap".lower()
+            return t
+
+    @property
+    def player_spawn_pos(self):
+        return self.tilemap.get_player_spawn_pos()
+
+        #############################################################################
+
+    def add_state(self, state):
+        self.states.append(state)
+
+    def pop_state(self):
+        self.last_state = self.states.pop(-1)
+
+        #############################################################################
+
+    def update(self):
+        self.states[-1].update()
+
+
+class State:
+    def __init__(self, game, prev=None, tilemap=None):
+        self.game = game
+        self.prev_state = prev
+        self.tilemap = tilemap
+        self.screen = pygame.display.get_surface()
+
+    def update(self): #custom for each state
+        self.render(self.game.player)
+
+    def render(self, player):
+        items = pygame.sprite.Group()
+        for spr in sorted(
+                (
+                    [player] + 
+                    [t for t in self.tilemap.render_offgrid(self.game.offset)] +
+                    [t for t in self.tilemap.render_tiles(  self.game.offset)] +
+                    [t for t in self.tilemap.nature_manager.render_tiles(self.game.offset)] +
+                    self.particle_manager.sprites() +
+                    self.game.entities.sprites() +
+                    [self.minimap]
+                ), 
+                key=lambda spr:spr.z
+            ):
+
+            if isinstance(spr, (Player, Butterfly, Torch)): #emit particles
+                spr.update(self.screen, self.game.offset, self.particle_manager)
+            elif isinstance(spr, Rain_Particle): #collide with tiles
+                spr.update(self.screen, self.game.offset, self.tilemap.render_tiles(self.game.offset))
+            elif isinstance(spr, Item): #items
+                spr.update(self.screen, self.game.offset)
+                items.add(spr)
+            else: #everything else
+                spr.update(self.screen, self.game.offset)
+
+        [item.player_collisions(self.screen, self.game.offset) for item in items]
+        items.empty()
+```
+
+This was fine, but the main problem was actually integrating it into the old code. I had some difficulties in terms of organising the states as well and kept runing into circular import errors.
+
+The woes of coding truly are a great sight. Honestly I have no idea what's happening.
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/d325f00f-f21b-4f83-905f-1d7e1401676b)
+
+Ended up getting it fixed though. Sorta. Note to self: fixed that damn flying wheat already.
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/d999eff1-e7aa-4923-a6da-502f57d125ed)
+
+I've organised my states like so, which allows me to section the states of different worlds together.
+
+![image](https://github.com/theShim/super-schizo-man/assets/116192010/b0f049dc-53f2-494e-b78f-648985d0f03e)
+
+e.g. 
+
+```python
+class Grass_1_1(State):
+    def __init__(self, game, prev):
+        super().__init__(game, prev, "grass_1-1")
+        self.name = "grass_1-1"
+        self.tilemap.load("data/stage_data/1-Grass/area_1.json")
+        self.bg = Sky_Background(self.game)
+
+class Grass_1_2(State):
+    ...
+
+```
